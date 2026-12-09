@@ -1,4 +1,4 @@
-/* Schematik x PresentX Studio — Client Controller */
+/* Schematik x PresentX Studio v2.1 — Client Controller */
 
 const SESSION_ID = (() => {
   let id = sessionStorage.getItem("schematik_sid");
@@ -60,6 +60,18 @@ function closeMobileMenu() {
   if (btn) btn.setAttribute("aria-expanded", "false");
 }
 
+function toggleApiDock(forceOpen = false) {
+  const body = document.getElementById("apiDockBody");
+  const btn = document.getElementById("apiToggleBtn");
+  if (!body || !btn) return;
+  const shouldShow = forceOpen ? true : body.hidden;
+  body.hidden = !shouldShow;
+  btn.textContent = shouldShow ? "Hide API Settings" : "Show API Settings";
+  if (forceOpen) {
+    document.getElementById("api-keys")?.scrollIntoView({ behavior: "smooth" });
+  }
+}
+
 function populateSelect(selectId, items) {
   const sel = document.getElementById(selectId);
   if (!sel) return;
@@ -87,8 +99,7 @@ function onVlmProviderChange() {
 }
 
 function syncCustomModel(selectId, customId) {
-  const cust = document.getElementById(customId);
-  if (cust && cust.value.trim()) return;
+  // Placeholder hook for model dropdown changes
 }
 
 function toggleSecret(inputId, btn) {
@@ -109,24 +120,27 @@ function updateKeyBadges() {
 
   const llmBadge = document.getElementById("llmKeyStatus");
   if (llmKey) {
-    llmBadge.textContent = "Session BYOK Ready";
+    llmBadge.textContent = "API 1 LLM: Session BYOK Ready";
     llmBadge.classList.add("ready");
   } else {
-    llmBadge.textContent = "Server .env / Enter Key";
+    llmBadge.textContent = "API 1 LLM: Server .env / Enter Key";
     llmBadge.classList.remove("ready");
   }
 
   const vlmBadge = document.getElementById("vlmKeyStatus");
   if (vlmProv.startsWith("Offline")) {
-    vlmBadge.textContent = "Offline Deterministic Ready";
+    vlmBadge.textContent = "API 2 VLM/PCB: Offline Ready";
     vlmBadge.classList.add("ready");
   } else if (vlmKey) {
-    vlmBadge.textContent = "Semantic VLM BYOK Ready";
+    vlmBadge.textContent = "API 2 VLM/PCB: Session BYOK Ready";
     vlmBadge.classList.add("ready");
   } else {
-    vlmBadge.textContent = "Server .env / Fallback";
+    vlmBadge.textContent = "API 2 VLM/PCB: Server .env / Fallback";
     vlmBadge.classList.remove("ready");
   }
+
+  const dot = document.getElementById("headerKeyDot");
+  if (dot) dot.classList.toggle("active", Boolean(llmKey || vlmKey));
 }
 
 function restoreSavedKeys() {
@@ -185,6 +199,16 @@ function switchWorkbenchTab(tabKey) {
   });
 }
 
+function switchPcbCanvas(subKey) {
+  document.querySelectorAll(".canvas-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.sub === subKey);
+  });
+  ["board", "diagram", "bom"].forEach((k) => {
+    const el = document.getElementById(`pcbSub-${k}`);
+    if (el) el.hidden = !LAST_PCB_DATA || k !== subKey;
+  });
+}
+
 function bindHeroPrompt() {
   const form = document.getElementById("heroPromptForm");
   const attach = document.getElementById("heroFileAttach");
@@ -192,7 +216,7 @@ function bindHeroPrompt() {
     attach.addEventListener("change", () => {
       const f = attach.files[0];
       if (f) {
-        document.getElementById("heroAttachNote").textContent = `Attached: ${f.name} — ready to process on submit.`;
+        document.getElementById("heroAttachNote").textContent = `Attached: ${f.name} — ready to process.`;
       }
     });
   }
@@ -273,7 +297,7 @@ async function runPcbDesign() {
   if (specFile) fd.append("spec_file", specFile);
 
   btn.disabled = true;
-  showBanner("pcbStatus", "Stage 1/2: Extracting hardware semantics & generating Diagram PDF, then solving 2-Layer PCB layout...");
+  showBanner("pcbStatus", "Stage 1/2: Generating Schematic Diagram PDF, then solving 2-Layer PCB layout...");
 
   try {
     const res = await fetch("/api/pcb/design", { method: "POST", body: fd });
@@ -282,8 +306,8 @@ async function runPcbDesign() {
 
     LAST_PCB_DATA = data;
     renderPcbResults(data);
-    showBanner("pcbStatus", `Completed via ${data.model_used}${data.ai_image_status ? " · " + data.ai_image_status : ""}. Diagram PDF & PCB artifacts attached to session.`, "success");
-    document.getElementById("sessionStatusChip").textContent = `Session active · PCB (${data.drc_summary.component_count} parts) ready for PPTX`;
+    showBanner("pcbStatus", `Completed via ${data.model_used}${data.ai_image_status ? " · " + data.ai_image_status : ""}.`, "success");
+    document.getElementById("sessionStatusChip").textContent = `Session Ready · PCB (${data.drc_summary.component_count} parts)`;
   } catch (err) {
     showBanner("pcbStatus", `Error: ${err.message}`, "error");
   } finally {
@@ -292,43 +316,42 @@ async function runPcbDesign() {
 }
 
 function renderPcbResults(data) {
-  document.getElementById("pcbReadoutEmpty").hidden = true;
-  document.getElementById("pcbReadoutFilled").hidden = false;
-  document.getElementById("pcbVisualOutputs").hidden = false;
+  document.getElementById("pcbRailSummary").hidden = false;
+  document.getElementById("pcbCanvasEmpty").hidden = true;
 
   const drc = data.drc_summary || {};
   document.getElementById("pcbKpiGrid").innerHTML = [
-    ["Board Size", drc.board_size_mm || "-"],
-    ["Stackup", drc.layers || "-"],
-    ["Components", drc.component_count ?? "-"],
+    ["Board", drc.board_size_mm || "-"],
+    ["Stackup", "2L FR-4 1.6mm"],
+    ["Parts", drc.component_count ?? "-"],
     ["Nets / Vias", `${drc.net_count ?? 0} / ${drc.via_count ?? 0}`],
-    ["Power Trace", `${drc.power_trace_mm || 0.25} mm`],
-    ["Min Clearance", `${drc.min_clearance_mm || 0.2} mm`],
   ].map(([k, v]) => `<div class="kpi-box"><div class="kpi-label">${k}</div><div class="kpi-val">${v}</div></div>`).join("");
 
   const u = data.urls || {};
   const links = [];
   if (u.diagram_pdf) links.push(`<a class="btn-outline-sm" href="${u.diagram_pdf}?download=1" download>📄 Diagram PDF</a>`);
-  if (u.pcb_package_pdf) links.push(`<a class="btn-outline-sm" href="${u.pcb_package_pdf}?download=1" download>📘 Full 3-Sheet PCB PDF</a>`);
-  if (u.kicad_pcb) links.push(`<a class="btn-outline-sm" href="${u.kicad_pcb}?download=1" download>🧩 KiCad (.kicad_pcb)</a>`);
-  if (u.semantics_json) links.push(`<a class="btn-outline-sm" href="${u.semantics_json}?download=1" download>{ } Netlist JSON</a>`);
+  if (u.pcb_package_pdf) links.push(`<a class="btn-outline-sm" href="${u.pcb_package_pdf}?download=1" download>📘 Full PCB PDF</a>`);
+  if (u.kicad_pcb) links.push(`<a class="btn-outline-sm" href="${u.kicad_pcb}?download=1" download>🧩 .kicad_pcb</a>`);
+  if (u.semantics_json) links.push(`<a class="btn-outline-sm" href="${u.semantics_json}?download=1" download>{ } JSON</a>`);
   document.getElementById("pcbDownloads").innerHTML = links.join("");
+
+  const dlTop = document.getElementById("btnDlDiagramPdf");
+  if (dlTop && u.diagram_pdf) {
+    dlTop.hidden = false;
+    dlTop.href = `${u.diagram_pdf}?download=1`;
+  }
 
   const ercs = data.semantics?.erc_checks || [];
   document.getElementById("pcbErcList").innerHTML = ercs.map((e) =>
     `<div class="erc-item"><strong>[${e.status || "PASS"}] ${e.rule}:</strong> ${e.detail}</div>`
   ).join("");
 
-  if (u.diagram_pdf) {
-    document.getElementById("btnDlDiagramPdf").href = `${u.diagram_pdf}?download=1`;
-  }
-
   const gallery = [];
   if (u.schematic_png) {
     gallery.push(`<div><div class="box-caption" style="color:#57534E">Verified Vector Schematic & Net Map</div><img src="${u.schematic_png}?t=${Date.now()}" alt="Schematic Diagram" class="preview-img" /></div>`);
   }
   if (u.ai_diagram_png) {
-    gallery.push(`<div><div class="box-caption" style="color:#57534E">AI Vision/Image Model Concept Diagram</div><img src="${u.ai_diagram_png}?t=${Date.now()}" alt="AI Concept Diagram" class="preview-img" /></div>`);
+    gallery.push(`<div><div class="box-caption" style="color:#57534E">AI Vision/Image Model Diagram</div><img src="${u.ai_diagram_png}?t=${Date.now()}" alt="AI Concept Diagram" class="preview-img" /></div>`);
   }
   document.getElementById("diagramGallery").innerHTML = gallery.join("");
 
@@ -336,18 +359,16 @@ function renderPcbResults(data) {
     document.getElementById("pcbPngPreview").src = `${u.pcb_layout_png}?t=${Date.now()}`;
   }
 
-  // BOM & Netlist tables
-  const bomBody = document.querySelector("#pcbBomTable tbody");
-  bomBody.innerHTML = (data.semantics?.components || []).map((c) =>
+  document.querySelector("#pcbBomTable tbody").innerHTML = (data.semantics?.components || []).map((c) =>
     `<tr><td><code>${c.ref}</code></td><td>${c.part}</td><td>${c.value}</td><td><code>${c.package}</code></td><td>${c.block}</td></tr>`
   ).join("");
 
-  const netBody = document.querySelector("#pcbNetTable tbody");
-  netBody.innerHTML = (data.semantics?.nets || []).map((n) =>
+  document.querySelector("#pcbNetTable tbody").innerHTML = (data.semantics?.nets || []).map((n) =>
     `<tr><td><code>${n.name}</code></td><td>${n.net_class || "signal"}</td><td>${n.trace_width_mm || 0.25} mm</td><td><code>${n.layer || "F.Cu"}</code></td><td>${(n.nodes || []).join(" → ")}</td></tr>`
   ).join("");
 
   renderInteractivePcbSvg();
+  switchPcbCanvas("board");
 }
 
 function togglePcbLayer(layer, checked) {
@@ -365,17 +386,14 @@ function renderInteractivePcbSvg() {
   svg.setAttribute("viewBox", `${-pad} ${-pad} ${bw + pad * 2} ${bh + pad * 2}`);
 
   const ns = [];
-  // Solder mask FR-4 board outline
   ns.push(`<rect x="0" y="0" width="${bw}" height="${bh}" rx="2" fill="#064E3B" stroke="#FACC15" stroke-width="0.6" />`);
 
-  // Mounting holes
   (b.mounting_holes || []).forEach(([hx, hy]) => {
     const sy = bh - hy;
     ns.push(`<circle cx="${hx}" cy="${sy}" r="1.9" fill="#F59E0B" />`);
     ns.push(`<circle cx="${hx}" cy="${sy}" r="1.2" fill="#0B1120" />`);
   });
 
-  // Bottom Copper (B.Cu)
   if (PCB_LAYERS.bcu) {
     (b.traces || []).filter((t) => t.layer === "B.Cu").forEach((t) => {
       const pts = t.points.map(([x, y]) => `${x},${(bh - y).toFixed(2)}`).join(" ");
@@ -383,7 +401,6 @@ function renderInteractivePcbSvg() {
     });
   }
 
-  // Top Copper (F.Cu)
   if (PCB_LAYERS.fcu) {
     (b.traces || []).filter((t) => t.layer !== "B.Cu").forEach((t) => {
       const pts = t.points.map(([x, y]) => `${x},${(bh - y).toFixed(2)}`).join(" ");
@@ -391,7 +408,6 @@ function renderInteractivePcbSvg() {
     });
   }
 
-  // Components, Pads & Silkscreen
   (b.components || []).forEach((c) => {
     const x = c.cx_mm - c.w_mm / 2;
     const y = bh - c.cy_mm - c.h_mm / 2;
@@ -464,7 +480,7 @@ async function runCircuitLab(useOverrides = false) {
     const calc = data.calculator;
     const metricEntries = Object.entries(calc.metrics || {}).slice(0, 6);
     document.getElementById("circuitKpis").innerHTML = [
-      ["Detected Mode", vis.recognition_mode || "OpenCV DIP"],
+      ["Mode", vis.recognition_mode || "OpenCV DIP"],
       ["Topology", calc.circuit_type || vis.circuit_type],
       ...metricEntries.map(([k, v]) => [k.replace(/_/g, " "), v]),
     ].map(([k, v]) => `<div class="kpi-box"><div class="kpi-label">${k}</div><div class="kpi-val">${v}</div></div>`).join("");
@@ -478,7 +494,6 @@ async function runCircuitLab(useOverrides = false) {
       `<tr><td><code>${c.designator}</code></td><td>${c.type}</td><td>${c.extracted_value || "-"}</td><td>${Math.round((c.confidence || 0) * 100)}%</td></tr>`
     ).join("");
 
-    // Render editable param inputs
     if (!useOverrides) {
       const pWrap = document.getElementById("circuitParamInputs");
       pWrap.innerHTML = Object.entries(vis.suggested_params || {}).map(([k, v]) =>
@@ -486,7 +501,7 @@ async function runCircuitLab(useOverrides = false) {
       ).join("");
     }
 
-    showBanner("circuitStatus", `Verified ${calc.circuit_type} (${vis.recognition_mode}). Saved to session for PPTX.`, "success");
+    showBanner("circuitStatus", `Verified ${calc.circuit_type}. Saved to session.`, "success");
   } catch (err) {
     showBanner("circuitStatus", `Error: ${err.message}`, "error");
   }
@@ -526,7 +541,7 @@ async function runDspLab() {
     if (data.waveform_plot_url) imgs.push(`<img src="${data.waveform_plot_url}?t=${Date.now()}" alt="Time-Domain Waveform" class="preview-img" />`);
     if (data.fft_plot_url) imgs.push(`<img src="${data.fft_plot_url}?t=${Date.now()}" alt="FFT Magnitude Spectrum" class="preview-img" />`);
     document.getElementById("dspImages").innerHTML = imgs.join("");
-    showBanner("dspStatus", "Signal DSP completed and saved to session for PPTX.", "success");
+    showBanner("dspStatus", "Signal DSP completed and saved to session.", "success");
   } catch (err) {
     showBanner("dspStatus", `Error: ${err.message}`, "error");
   }
@@ -548,6 +563,7 @@ async function runDatasheetLab() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Datasheet comparison failed");
 
+    document.getElementById("datasheetEmpty").hidden = true;
     const wrap = document.getElementById("datasheetTableWrap");
     wrap.hidden = false;
     const thead = document.querySelector("#datasheetTable thead");
@@ -603,11 +619,11 @@ async function runPptxGeneration() {
       ["Slides Built", data.slide_count || 0],
       ["Provider", api1.provider],
       ["Model", api1.model],
-      ["Theme / Mode", document.getElementById("pptxMode").value],
+      ["Mode", document.getElementById("pptxMode").value],
     ].map(([k, v]) => `<div class="kpi-box"><div class="kpi-label">${k}</div><div class="kpi-val">${v}</div></div>`).join("");
 
     document.getElementById("pptxDownloads").innerHTML =
-      `<a class="btn-primary-yellow" style="display:inline-flex;align-items:center;text-decoration:none" href="${data.pptx_url}?download=1" download>⬇ Download Editable PowerPoint (.pptx)</a>`;
+      `<a class="btn-primary-yellow" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" href="${data.pptx_url}?download=1" download>⬇ Download Editable PowerPoint (.pptx)</a>`;
 
     const logsHtml = (data.logs || []).map((l) => `<div class="erc-item">${l}</div>`).join("");
     document.getElementById("pptxVerification").innerHTML = logsHtml;
