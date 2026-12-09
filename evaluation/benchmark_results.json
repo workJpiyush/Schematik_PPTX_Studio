@@ -1,0 +1,57 @@
+{
+  "circuit_vision": {
+    "total_images": 36,
+    "total_components_evaluated": 96,
+    "accuracy_pct": 93.75,
+    "precision_pct": 100.0,
+    "recall_pct": 93.75,
+    "f1_score_pct": 95.83,
+    "roc_auc": 0.875,
+    "confusion_matrix": [
+      [
+        48,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        24,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        12,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        6
+      ]
+    ],
+    "classes": [
+      "resistor",
+      "capacitor",
+      "inductor",
+      "opamp"
+    ],
+    "accuracy_by_noise_sigma": {
+      "0": 100.0,
+      "14": 100.0,
+      "32": 87.5,
+      "52": 87.5
+    }
+  },
+  "deterministic_calculator": {
+    "mean_mape_pct": 1e-05
+  },
+  "signal_dsp": {
+    "signals_tested": 12,
+    "mean_freq_error_hz": 0.018,
+    "mean_snr_gain_db": 14.3
+  }
+}

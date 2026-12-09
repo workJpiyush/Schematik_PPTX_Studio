@@ -1,0 +1,27 @@
+# Core PPTX generation
+python-pptx
+
+# Document parsers
+pymupdf
+python-docx
+
+# YouTube transcript extraction
+youtube-transcript-api
+
+# AI Providers (Google Gemini & OpenAI-compatible: OpenRouter, OpenAI, Groq)
+google-genai
+openai
+
+# Web UI & Data
+streamlit
+pandas
+python-dotenv
+pillow
+cairosvg
+
+# ECE Circuit Recognition, DSP Signal Processing & Evaluation
+opencv-python-headless
+scipy
+scikit-learn
+matplotlib
+pytesseract

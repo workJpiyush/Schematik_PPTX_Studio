@@ -1,0 +1,30 @@
+# Security: Never commit API keys or environment variables
+.env
+*.env
+.env.local
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# OS & IDE artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Generated outputs
+sample_output.pptx
+*.pptx
+!templates/*.pptx
+bengali_bhujia_presentation/
+backups/
+evaluation/dataset_circuits/
+evaluation/dataset_signals/
+evaluation/tmp_*/
+streamlit.log
+tmp/
