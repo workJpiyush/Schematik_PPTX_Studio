@@ -762,20 +762,33 @@ with tab_pptx:
 # TAB 6: VECTOR ASSET BROWSER (2,450+ SVG ICONS & CHARACTERS)
 # ===========================================================================
 with tab_assets:
+    import base64 as _b64
+
     st.markdown("### Embedded Vector SVG Library (2,450+ Icons & Character Poses)")
     q_asset = st.text_input("Search icons or poses (e.g. cpu, circuit, brain, zap)", "")
     cat_path = PROJECT_ROOT / "assets" / "catalog.json"
     if cat_path.exists():
         cat = json.loads(cat_path.read_text(encoding="utf-8"))
         q_low = q_asset.strip().lower()
+        chars = [
+            c for c in cat.get("characters", [])
+            if not q_low or q_low in f"{c.get('name','')} {c.get('description','')} {' '.join(c.get('tags',[]))}".lower()
+        ][:6]
         icons = [
             i for i in cat.get("icons", [])
             if not q_low or q_low in f"{i.get('name','')} {i.get('description','')} {' '.join(i.get('tags',[]))}".lower()
         ][:24]
+        combined = chars + icons
         cols = st.columns(6)
-        for idx, item in enumerate(icons):
+        for idx, item in enumerate(combined):
             svg_file = PROJECT_ROOT / item["path"]
             if svg_file.exists():
+                svg_b64 = _b64.b64encode(svg_file.read_bytes()).decode("ascii")
                 with cols[idx % 6]:
-                    st.image(str(svg_file), width=42)
-                    st.caption(item["name"])
+                    st.markdown(
+                        f'<div style="background:#FFFFFF;border:1px solid rgba(12,10,9,0.12);border-radius:8px;padding:10px 6px;text-align:center;margin-bottom:8px">'
+                        f'<img src="data:image/svg+xml;base64,{svg_b64}" width="36" height="36" alt="{item["name"]}" style="display:block;margin:0 auto 6px"/>'
+                        f'<div style="font-family:monospace;font-size:11px;color:#57534E;word-break:break-all">{item["name"]}</div>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
