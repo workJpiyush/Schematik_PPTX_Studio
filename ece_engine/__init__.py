@@ -12,6 +12,7 @@ from .circuit_vision import analyze_circuit_image, analyze_circuit_hybrid, gener
 from .circuit_calculator import calculate_circuit_parameters, verify_circuit_claims
 from .signal_dsp import analyze_waveform_signal, generate_sample_signal
 from .datasheet_analyzer import extract_datasheet_specs, compare_datasheets
+from .pcb_semantic_designer import design_pcb_from_requirement
 
 __all__ = [
     "analyze_circuit_image",
@@ -23,4 +24,5 @@ __all__ = [
     "generate_sample_signal",
     "extract_datasheet_specs",
     "compare_datasheets",
+    "design_pcb_from_requirement",
 ]

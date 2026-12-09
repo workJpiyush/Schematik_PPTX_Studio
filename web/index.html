@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Schematik × PresentX — AI Hardware, PCB Semantics &amp; PPTX Studio</title>
+  <meta name="description" content="Convert hardware requirements into Schematic Diagram PDFs, 2-Layer PCB Layouts, verified ECE plots, and editable technical PowerPoint decks." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Sticky Announcement Bar -->
+  <div class="announcement-bar" id="announcementBar" role="region" aria-label="Announcement">
+    <div class="container announcement-inner">
+      <a href="#workbench" class="announcement-link" onclick="switchWorkbenchTab('pcb')">
+        <span class="hide-sm">Prompt → Schematic Diagram PDF → 2-Layer PCB → Editable PPTX. Try the Hardware Studio</span>
+        <span class="show-sm">Prompt → Diagram PDF → 2L PCB → PPTX</span>
+        <svg viewBox="0 0 24 24" class="icon-sm" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </a>
+      <button type="button" class="icon-btn" aria-label="Dismiss announcement" onclick="document.getElementById('announcementBar').hidden = true">
+        <svg viewBox="0 0 24 24" class="icon-sm" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Responsive Navigation Header -->
+  <header class="site-nav">
+    <div class="container nav-grid">
+      <a href="#" class="brand-logo" aria-label="Schematik PresentX Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 24" class="brand-svg">
+            <rect x="2" y="2" width="32" height="20" rx="3" fill="#0C0A09" stroke="#0C0A09" stroke-width="1.5"/>
+            <path d="M8 8h8v8H8z" fill="#60A5FA"/>
+            <circle cx="24" cy="9" r="3" fill="#BEF264"/>
+            <path d="M16 12h5l3 5" stroke="#FB923C" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-wordmark">SCHEMATIK<span class="brand-accent">×PPTX</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#templates">Templates</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#api-keys">API Keys</a>
+        <a href="#workbench">Workbench</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="#workbench" class="btn-cta-sm" onclick="switchWorkbenchTab('pcb')">
+          Try now
+          <svg viewBox="0 0 24 24" class="icon-sm" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+        <button type="button" class="hamburger-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" class="icon-md" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-drawer" id="mobileDrawer" hidden>
+      <a href="#templates" onclick="closeMobileMenu()">Templates</a>
+      <a href="#workflow" onclick="closeMobileMenu()">How it works</a>
+      <a href="#api-keys" onclick="closeMobileMenu()">API Keys (LLM &amp; VLM)</a>
+      <a href="#workbench" onclick="closeMobileMenu(); switchWorkbenchTab('pcb')">PCB Semantic Studio</a>
+      <a href="#workbench" onclick="closeMobileMenu(); switchWorkbenchTab('pptx')">PPTX Slide Studio</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section with Graph Paper Background & Color-Blocked Typography -->
+    <section class="hero bg-graph-paper">
+      <div class="container hero-layout">
+        <div class="hero-top-grid">
+          <!-- Blueprint Spec Card (Left on Desktop, Stacked on Mobile) -->
+          <div class="spec-card-stack">
+            <div class="spec-card">
+              <p class="spec-lead">Go from hardware requirement to Diagram PDF, 2-Layer PCB, and editable slides in minutes.</p>
+              <p class="spec-sub">Multimodal ECE &amp; PCB design studio powered by OpenCV, SciPy DSP, Vision Models, and SlideCanvas.</p>
+            </div>
+            <div class="spec-chips">
+              <span>Diagram PDF</span>
+              <span>2-Layer PCB</span>
+              <span>OpenCV + VLM</span>
+              <span>Editable PPTX</span>
+            </div>
+          </div>
+
+          <!-- Signature Color-Blocked Display Headline -->
+          <div class="hero-headline-wrap" aria-label="Build Hardware and Slides with AI">
+            <div class="hero-blocks">
+              <span class="block-word block-blue">BUILD</span>
+              <span class="block-word block-lime">HARDWARE</span>
+              <span class="block-word block-orange">&amp; SLIDES</span>
+              <span class="hero-emblem" aria-hidden="true">
+                <svg viewBox="0 0 48 60" fill="none">
+                  <path d="M12.2 0c.6 0 1 .3 1 1v9.1c0 2.9.8 4.8 2.8 6.3l11.4 8.4c4.1 3 5.5 6.5 5.5 11.5v3.5c0 2.5 2.6 3.1 3.9 1.5l2.5-3.2c.4-.5.9-.6 1.4-.2l3.8 3c.5.4.6.9.2 1.4L31.7 58.7c-1.4 1.8-3.4 1.8-4.7 0L13.9 42.3c-.4-.5-.3-.9.2-1.4l3.8-3c.5-.4 1-.3 1.4.2l2.5 3.2c1.3 1.6 3.9 1 3.9-1.5v-3c0-2.9-.8-4.8-2.8-6.3L11.6 22.1C7.4 19.1 6 15.6 6 10.7V1c0-.7.4-1 1-1h5.2Z" fill="currentColor"/>
+                </svg>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Glowing Hero Prompt Card -->
+        <form class="hero-prompt-wrap" id="heroPromptForm">
+          <div class="prompt-card">
+            <textarea id="heroPromptInput" rows="2" placeholder="What hardware PCB or technical presentation are we designing today? e.g. ESP32-S3 weather PCB with BME280, OLED, USB-C LDO..." aria-label="Describe hardware or presentation"></textarea>
+            <div class="prompt-toolbar">
+              <div class="prompt-mode-pills">
+                <label class="pill-radio">
+                  <input type="radio" name="heroMode" value="pcb" checked />
+                  <span>PCB Diagram &amp; Layout</span>
+                </label>
+                <label class="pill-radio">
+                  <input type="radio" name="heroMode" value="pptx" />
+                  <span>PPTX Deck</span>
+                </label>
+              </div>
+              <div class="prompt-actions">
+                <label class="icon-action-btn" title="Attach requirement PDF, DOCX, or schematic">
+                  <input type="file" id="heroFileAttach" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" hidden />
+                  <svg viewBox="0 0 24 24" class="icon-md" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg>
+                </label>
+                <button type="submit" class="btn-submit-arrow" aria-label="Generate now">
+                  <svg viewBox="0 0 24 24" class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="hero-helper-note" id="heroAttachNote">Works offline deterministically or with your own Gemini / OpenAI / Anthropic VLM &amp; LLM keys below.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Template Showcase Strip (Schematik-style cards) -->
+    <section class="section-band" id="templates">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">READY-TO-RUN HARDWARE &amp; ECE STARTERS</span>
+            <h2>Start from a template</h2>
+          </div>
+          <p class="section-desc">Tap any blueprint to pre-load schematics, PCB semantics, DSP analysis, or presentation decks.</p>
+        </div>
+
+        <div class="template-grid">
+          <button type="button" class="tpl-card" onclick="applyTemplate('pcb', 'Design an ESP32-S3 IoT environmental monitor PCB with BME280 I2C sensor, 0.96-inch OLED header, USB Type-C 5V-to-3.3V AMS1117 LDO, reverse polarity diode, reset switch, and status LED.')">
+            <span class="tpl-tag tag-blue">IoT PCB</span>
+            <h3>ESP32-S3 Sensor PCB</h3>
+            <p>USB-C power, AMS1117 LDO, BME280 I2C bus, OLED header &amp; 2-layer routing.</p>
+          </button>
+
+          <button type="button" class="tpl-card" onclick="applyTemplate('pcb', 'Design a 24V-to-5V buck converter MOSFET motor driver PCB controlled by STM32 MCU with gate resistor, flyback protection, debug UART header, and power indicator LED.')">
+            <span class="tpl-tag tag-orange">Power PCB</span>
+            <h3>STM32 Buck + MOSFET Driver</h3>
+            <p>High-current power traces, inductor stage, logic MOSFET &amp; terminal block.</p>
+          </button>
+
+          <button type="button" class="tpl-card" onclick="applyTemplate('circuit', 'rc_lowpass')">
+            <span class="tpl-tag tag-lime">Circuit Lab</span>
+            <h3>RC Low-Pass Filter + Bode</h3>
+            <p>OpenCV schematic recognition + deterministic -3 dB cutoff &amp; phase plot.</p>
+          </button>
+
+          <button type="button" class="tpl-card" onclick="applyTemplate('circuit', 'dc_led_circuit')">
+            <span class="tpl-tag tag-purple">DC Driver</span>
+            <h3>DC LED Driver Load-Line</h3>
+            <p>Verify loop current, resistor dissipation I²R &amp; Shockley Q-point curve.</p>
+          </button>
+
+          <button type="button" class="tpl-card" onclick="applyTemplate('dsp', 'sample')">
+            <span class="tpl-tag tag-blue">Signal DSP</span>
+            <h3>FFT Spectrum &amp; Butterworth</h3>
+            <p>Sub-bin peak interpolation, SNR/THD metrics &amp; zero-phase IIR filtering.</p>
+          </button>
+
+          <button type="button" class="tpl-card" onclick="applyTemplate('datasheet', 'sample')">
+            <span class="tpl-tag tag-orange">IC Matrix</span>
+            <h3>Op-Amp Datasheet Matrix</h3>
+            <p>Extract GBWP, Slew Rate, Offset &amp; Package specs across IC PDFs.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-Step Workflow Strip -->
+    <section class="section-band section-paper" id="workflow">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">FROM IDEA TO HARDWARE &amp; SLIDES</span>
+            <h2>Three deterministic stages</h2>
+          </div>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card">
+            <div class="step-num">STEP 01</div>
+            <h3>Describe Requirements</h3>
+            <p>Enter your hardware brief or upload PDF/image specifications. Separate BYOK keys keep Text LLMs and Vision/Image VLMs independent.</p>
+          </article>
+          <article class="step-card">
+            <div class="step-num">STEP 02</div>
+            <h3>Diagram PDF → 2-Layer PCB</h3>
+            <p>Generates your schematic block diagram image &amp; PDF first, then solves component footprints, F.Cu/B.Cu traces, vias, BOM, ERC &amp; KiCad export.</p>
+          </article>
+          <article class="step-card">
+            <div class="step-num">STEP 03</div>
+            <h3>Verify &amp; Export PPTX</h3>
+            <p>Cross-checks engineering math deterministically and compiles 100% editable DrawingML PowerPoint decks with embedded diagrams &amp; Bode plots.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dual Separate BYOK API Key Panels (Same Clean Format, Strictly Separate) -->
+    <section class="section-band" id="api-keys">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">BRING YOUR OWN KEYS (SESSION MEMORY ONLY)</span>
+            <h2>Separate API Configuration</h2>
+          </div>
+          <p class="section-desc">Presentation Text LLMs and PCB Semantic Vision/Image models use separate API key slots so you can mix providers (e.g., Gemini Image + OpenRouter/OpenAI PPTX, or Anthropic Claude PCB + Gemini PPTX).</p>
+        </div>
+
+        <div class="api-dual-grid">
+          <!-- Panel 1: Presentation & Text LLM API -->
+          <div class="api-card">
+            <div class="api-card-head">
+              <div>
+                <span class="api-badge badge-dark">API 1 · PRESENTATION &amp; TEXT LLM</span>
+                <h3>PPTX &amp; Slide Synthesis API</h3>
+              </div>
+              <span class="status-pill" id="llmKeyStatus">Server / Not set</span>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="llmProvider">Provider</label>
+                <select id="llmProvider" onchange="onLlmProviderChange()">
+                  <option value="Google Gemini">Google Gemini</option>
+                  <option value="OpenRouter">OpenRouter (Claude, DeepSeek, Llama)</option>
+                  <option value="OpenAI">OpenAI</option>
+                  <option value="Groq / Custom">Groq / Custom</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="llmModel">Model</label>
+                <select id="llmModel" onchange="syncCustomModel('llmModel', 'llmModelCustom')"></select>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="llmModelCustom">Custom Model ID (optional)</label>
+                <input type="text" id="llmModelCustom" placeholder="Leave blank to use selected model" />
+              </div>
+              <div class="field">
+                <label for="llmApiKey">Presentation LLM API Key</label>
+                <div class="key-input-row">
+                  <input type="password" id="llmApiKey" placeholder="Paste Gemini / OpenRouter / OpenAI / Groq key" autocomplete="off" oninput="updateKeyBadges()" />
+                  <button type="button" class="toggle-vis-btn" onclick="toggleSecret('llmApiKey', this)">Show</button>
+                </div>
+              </div>
+            </div>
+            <p class="api-footnote">Used solely by <code>UnifiedDirector</code> for Architect/Designer slide code generation and verification.</p>
+          </div>
+
+          <!-- Panel 2: PCB Semantic & Diagram VLM / Image Model API -->
+          <div class="api-card api-card-vlm">
+            <div class="api-card-head">
+              <div>
+                <span class="api-badge badge-orange">API 2 · PCB SEMANTICS &amp; DIAGRAM VLM / IMAGE</span>
+                <h3>Schematic VLM &amp; Image Model API</h3>
+              </div>
+              <span class="status-pill" id="vlmKeyStatus">Offline Deterministic Ready</span>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="vlmProvider">VLM / Image Provider</label>
+                <select id="vlmProvider" onchange="onVlmProviderChange()">
+                  <option value="Offline Deterministic">Offline Deterministic (No Key Needed)</option>
+                  <option value="Google Gemini (Image &amp; Vision)">Google Gemini (Image &amp; Vision)</option>
+                  <option value="OpenAI (GPT Image &amp; Vision)">OpenAI (GPT Image &amp; Vision)</option>
+                  <option value="Anthropic (Claude Vision)">Anthropic (Claude Vision)</option>
+                  <option value="OpenRouter (Multi-VLM)">OpenRouter (Multi-VLM)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="vlmModel">VLM / Image Model</label>
+                <select id="vlmModel" onchange="syncCustomModel('vlmModel', 'vlmModelCustom')"></select>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="vlmModelCustom">Custom VLM / Image Model ID (optional)</label>
+                <input type="text" id="vlmModelCustom" placeholder="e.g. gemini-3-pro-image or claude-sonnet-4-6" />
+              </div>
+              <div class="field">
+                <label for="vlmApiKey">Semantic VLM / Image API Key</label>
+                <div class="key-input-row">
+                  <input type="password" id="vlmApiKey" placeholder="Paste Gemini Image / OpenAI / Anthropic / OpenRouter key" autocomplete="off" oninput="updateKeyBadges()" />
+                  <button type="button" class="toggle-vis-btn" onclick="toggleSecret('vlmApiKey', this)">Show</button>
+                </div>
+              </div>
+            </div>
+            <p class="api-footnote">Used solely for Requirement → Diagram Image/PDF → PCB Semantics and Hybrid Circuit Vision. Works offline too.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Interactive Hardware & Presentation Workbench -->
+    <section class="section-band section-paper" id="workbench">
+      <div class="container">
+        <div class="workbench-top">
+          <div>
+            <span class="eyebrow">INTERACTIVE ENGINEERING WORKSPACE</span>
+            <h2>Hardware, PCB &amp; Presentation Workbench</h2>
+          </div>
+          <div class="session-chip" id="sessionStatusChip">Session ready · Attach outputs directly to PPTX</div>
+        </div>
+
+        <!-- Responsive Scrollable Tab Strip -->
+        <div class="wb-tabs" role="tablist" aria-label="Workbench Modules">
+          <button type="button" class="wb-tab active" data-tab="pcb" onclick="switchWorkbenchTab('pcb')">⚡ PCB Design Semantics</button>
+          <button type="button" class="wb-tab" data-tab="circuit" onclick="switchWorkbenchTab('circuit')">🔬 Circuit Vision &amp; Bode</button>
+          <button type="button" class="wb-tab" data-tab="dsp" onclick="switchWorkbenchTab('dsp')">📡 Signal &amp; DSP</button>
+          <button type="button" class="wb-tab" data-tab="datasheet" onclick="switchWorkbenchTab('datasheet')">📑 Datasheet Matrix</button>
+          <button type="button" class="wb-tab" data-tab="pptx" onclick="switchWorkbenchTab('pptx')">📊 PPTX Slide Studio</button>
+          <button type="button" class="wb-tab" data-tab="assets" onclick="switchWorkbenchTab('assets')">🎨 2,450+ SVG Assets</button>
+        </div>
+
+        <!-- TAB 1: PCB DESIGN SEMANTICS -->
+        <div class="wb-panel active" id="panel-pcb">
+          <div class="split-workbench">
+            <div class="wb-card">
+              <h3>1. Hardware &amp; PCB Requirement Input</h3>
+              <p class="muted-text">Describe your circuit system, MCU, sensors, power rails, and I/O—or upload a spec sheet. First generates a Diagram Image &amp; Diagram PDF, then synthesizes the 2-Layer PCB Board Layout &amp; KiCad export using <strong>API 2 (VLM/Image)</strong>.</p>
+              <div class="field">
+                <label for="pcbPrompt">Hardware &amp; PCB Specification Prompt</label>
+                <textarea id="pcbPrompt" rows="5" placeholder="Example: Design an ESP32-S3 IoT environmental monitor PCB with BME280 I2C sensor, 0.96-inch OLED header, USB Type-C 5V-to-3.3V AMS1117 LDO, reverse polarity diode, reset switch, and status LED."></textarea>
+              </div>
+              <div class="field">
+                <label for="pcbSpecFile">Optional Spec Document or Reference Schematic (PDF / DOCX / TXT / PNG / JPG)</label>
+                <input type="file" id="pcbSpecFile" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" />
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn-primary-yellow" id="runPcbBtn" onclick="runPcbDesign()">
+                  ⚡ Generate Diagram PDF &amp; PCB Design
+                </button>
+                <button type="button" class="btn-outline" onclick="sendPcbToPptx()">
+                  Send PCB to PPTX Studio →
+                </button>
+              </div>
+              <div class="status-banner" id="pcbStatus" hidden></div>
+            </div>
+
+            <div class="wb-card" id="pcbSummaryCard">
+              <h3>2. Engineering Stackup &amp; DRC Readout</h3>
+              <div id="pcbReadoutEmpty" class="empty-state">
+                Run the PCB Semantic Designer to inspect board dimensions, IPC-2221 trace widths, ERC pass checks, BOM, and netlist routing.
+              </div>
+              <div id="pcbReadoutFilled" hidden>
+                <div class="kpi-grid" id="pcbKpiGrid"></div>
+                <div class="download-strip" id="pcbDownloads"></div>
+                <div class="erc-list" id="pcbErcList"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PCB Visual Stage: Step A Diagram Image/PDF + Step B Interactive PCB Board -->
+          <div class="results-stack" id="pcbVisualOutputs" hidden>
+            <div class="wb-card">
+              <div class="card-flex-head">
+                <div>
+                  <span class="api-badge badge-dark">STAGE A · DIAGRAM IMAGE &amp; DIAGRAM PDF</span>
+                  <h3>Schematic Architecture &amp; Block Diagram</h3>
+                </div>
+                <a id="btnDlDiagramPdf" class="btn-outline-sm" target="_blank" rel="noopener">Download Diagram PDF</a>
+              </div>
+              <div class="diagram-gallery" id="diagramGallery"></div>
+            </div>
+
+            <div class="wb-card">
+              <div class="card-flex-head">
+                <div>
+                  <span class="api-badge badge-orange">STAGE B · 2-LAYER PCB BOARD DESIGN &amp; INTERACTIVE LAYERS</span>
+                  <h3>PCB Board Layout (F.Cu / B.Cu / ENIG Pads / Silkscreen)</h3>
+                </div>
+                <div class="layer-toggles">
+                  <label class="chip-toggle"><input type="checkbox" checked onchange="togglePcbLayer('fcu', this.checked)" /> Top Cu (Red)</label>
+                  <label class="chip-toggle"><input type="checkbox" checked onchange="togglePcbLayer('bcu', this.checked)" /> Bottom Cu (Blue)</label>
+                  <label class="chip-toggle"><input type="checkbox" checked onchange="togglePcbLayer('pads', this.checked)" /> Pads &amp; Vias</label>
+                  <label class="chip-toggle"><input type="checkbox" checked onchange="togglePcbLayer('silk', this.checked)" /> Silkscreen</label>
+                </div>
+              </div>
+
+              <div class="pcb-view-grid">
+                <div class="svg-board-box">
+                  <div class="box-caption">Interactive Vector PCB Canvas (Toggle Copper &amp; Silkscreen Layers)</div>
+                  <svg id="interactivePcbSvg" viewBox="0 0 800 560" class="pcb-svg-canvas"></svg>
+                </div>
+                <div class="png-board-box">
+                  <div class="box-caption">Rendered Fabrication Preview (2-Layer FR-4)</div>
+                  <img id="pcbPngPreview" alt="2-Layer PCB Board Layout" class="preview-img" />
+                </div>
+              </div>
+            </div>
+
+            <div class="split-workbench">
+              <div class="wb-card">
+                <h3>Bill of Materials (BOM)</h3>
+                <div class="table-scroll">
+                  <table class="data-table" id="pcbBomTable">
+                    <thead><tr><th>Ref</th><th>Part</th><th>Value</th><th>Package</th><th>Block</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="wb-card">
+                <h3>Electrical Netlist &amp; Trace Widths</h3>
+                <div class="table-scroll">
+                  <table class="data-table" id="pcbNetTable">
+                    <thead><tr><th>Net</th><th>Class</th><th>Width</th><th>Layer</th><th>Connected Refs</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CIRCUIT VISION & BODE -->
+        <div class="wb-panel" id="panel-circuit">
+          <div class="split-workbench">
+            <div class="wb-card">
+              <h3>Hybrid OpenCV + VLM Circuit Recognition</h3>
+              <p class="muted-text">Upload any schematic image or load a sample topology. Uses <strong>API 2 (VLM)</strong> if provided or local OpenCV DIP offline, then verifies parameters with NumPy/SciPy.</p>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="circuitSampleSelect">Sample Schematic Topology</label>
+                  <select id="circuitSampleSelect">
+                    <option value="rc_lowpass">RC Low-Pass Filter</option>
+                    <option value="rlc_resonant">RLC Resonant Tank</option>
+                    <option value="inverting_opamp">Inverting Op-Amp</option>
+                    <option value="dc_led_circuit">DC LED Driver</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="circuitFileInput">Or Upload Schematic (PNG/JPG)</label>
+                  <input type="file" id="circuitFileInput" accept=".png,.jpg,.jpeg" />
+                </div>
+              </div>
+              <button type="button" class="btn-primary-yellow" onclick="runCircuitLab(false)">🔬 Analyze Schematic &amp; Plot Response</button>
+              <div class="status-banner" id="circuitStatus" hidden></div>
+
+              <div id="circuitEditBox" class="edit-params-box" hidden>
+                <h4>Verify / Override Component Values</h4>
+                <div class="form-grid-2" id="circuitParamInputs"></div>
+                <button type="button" class="btn-outline" onclick="runCircuitLab(true)">Recalculate Deterministic Plot</button>
+              </div>
+            </div>
+
+            <div class="wb-card">
+              <h3>Recognition &amp; Analytical Output</h3>
+              <div id="circuitEmpty" class="empty-state">Analyze a schematic to inspect detected components, equations, and generated Bode / load-line curves.</div>
+              <div id="circuitResults" hidden>
+                <div class="kpi-grid" id="circuitKpis"></div>
+                <div class="diagram-gallery" id="circuitImages"></div>
+                <div class="table-scroll">
+                  <table class="data-table" id="circuitCompTable">
+                    <thead><tr><th>Designator</th><th>Type</th><th>Value</th><th>Confidence</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: SIGNAL DSP -->
+        <div class="wb-panel" id="panel-dsp">
+          <div class="split-workbench">
+            <div class="wb-card">
+              <h3>Signal &amp; Waveform DSP (FFT + Butterworth)</h3>
+              <p class="muted-text">Upload oscilloscope <code>.csv</code> or PCM <code>.wav</code> files—or test our synthetic noisy multi-tone waveform.</p>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="dspCutoff">Butterworth Cutoff (Hz)</label>
+                  <input type="number" id="dspCutoff" value="250" min="10" max="20000" step="10" />
+                </div>
+                <div class="field">
+                  <label for="dspOrder">Filter Order</label>
+                  <input type="number" id="dspOrder" value="4" min="1" max="8" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="dspFileInput">Upload CSV or WAV Waveform (optional)</label>
+                <input type="file" id="dspFileInput" accept=".csv,.wav" />
+              </div>
+              <button type="button" class="btn-primary-yellow" onclick="runDspLab()">📡 Run FFT &amp; Zero-Phase Filter</button>
+              <div class="status-banner" id="dspStatus" hidden></div>
+            </div>
+
+            <div class="wb-card">
+              <h3>Spectral &amp; SNR/THD Metrics</h3>
+              <div id="dspEmpty" class="empty-state">Run the DSP analyzer to view Hann-windowed FFT peaks, THD%, and SNR gain.</div>
+              <div id="dspResults" hidden>
+                <div class="kpi-grid" id="dspKpis"></div>
+                <div class="diagram-gallery" id="dspImages"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: DATASHEET MATRIX -->
+        <div class="wb-panel" id="panel-datasheet">
+          <div class="wb-card">
+            <div class="card-flex-head">
+              <div>
+                <h3>IC Datasheet Specification Extractor &amp; Matrix</h3>
+                <p class="muted-text">Upload 2+ IC PDF datasheets (or load sample Op-Amp PDFs) to build a structured comparison table ready for PPTX slides.</p>
+              </div>
+              <button type="button" class="btn-primary-yellow" onclick="runDatasheetLab()">📑 Compare Datasheets</button>
+            </div>
+            <div class="field">
+              <label for="datasheetFiles">Upload IC PDFs (multiple allowed, optional)</label>
+              <input type="file" id="datasheetFiles" accept=".pdf" multiple />
+            </div>
+            <div class="status-banner" id="datasheetStatus" hidden></div>
+            <div class="table-scroll" id="datasheetTableWrap" hidden>
+              <table class="data-table" id="datasheetTable">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: PPTX SLIDE STUDIO -->
+        <div class="wb-panel" id="panel-pptx">
+          <div class="split-workbench">
+            <div class="wb-card">
+              <h3>Automated Technical PPTX Synthesis</h3>
+              <p class="muted-text">Uses <strong>API 1 (Presentation LLM)</strong>. Automatically fuses your topic prompt, YouTube lectures, uploaded documents, AND any PCB/ECE outputs from this session.</p>
+              <div class="field">
+                <label for="pptxPrompt">Presentation Topic / Technical Brief</label>
+                <textarea id="pptxPrompt" rows="4" placeholder="e.g. Hardware Architecture &amp; PCB Design Review for ESP32-S3 Environmental Sensor Board"></textarea>
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="pptxYoutube">YouTube URLs (1 per line, optional)</label>
+                  <textarea id="pptxYoutube" rows="2" placeholder="https://www.youtube.com/watch?v=..."></textarea>
+                </div>
+                <div class="field">
+                  <label for="pptxDocs">Upload PDF / DOCX / PPTX (optional)</label>
+                  <input type="file" id="pptxDocs" accept=".pdf,.docx,.pptx" multiple />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="pptxTheme">Slide Visual Theme</label>
+                  <select id="pptxTheme">
+                    <option value="BW_DOODLE">BW_DOODLE (Crisp Minimal Sketch)</option>
+                    <option value="EXECUTIVE_LIGHT">EXECUTIVE_LIGHT (Clean Corporate)</option>
+                    <option value="DARK_MODERN">DARK_MODERN (Sleek Dark Tech)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pptxMode">Synthesis Mode</label>
+                  <select id="pptxMode" onchange="toggleTemplatePicker()">
+                    <option value="procedural">Procedural Canvas (Smart Diagrams + Charts)</option>
+                    <option value="template">Corporate Template Infill</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field" id="pptxTemplateRow" hidden>
+                <label for="pptxTemplateSelect">Select Baseline PPTX Template</label>
+                <select id="pptxTemplateSelect"></select>
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="includeEceSession" checked />
+                <span>Include PCB Design Diagrams, Circuit Vision, DSP &amp; Datasheet tables from this session</span>
+              </label>
+              <button type="button" class="btn-primary-yellow" id="runPptxBtn" onclick="runPptxGeneration()">📊 Synthesize Editable PPTX</button>
+              <div class="status-banner" id="pptxStatus" hidden></div>
+            </div>
+
+            <div class="wb-card">
+              <h3>Presentation Output &amp; Verification</h3>
+              <div id="pptxEmpty" class="empty-state">Click Synthesize Editable PPTX to compile your native PowerPoint presentation.</div>
+              <div id="pptxResults" hidden>
+                <div class="kpi-grid" id="pptxKpis"></div>
+                <div class="download-strip" id="pptxDownloads"></div>
+                <div class="erc-list" id="pptxVerification"></div>
+                <details class="code-details">
+                  <summary>View Generated SlideBuilder Python Code</summary>
+                  <pre id="pptxCodeView"></pre>
+                </details>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 6: VECTOR ASSETS -->
+        <div class="wb-panel" id="panel-assets">
+          <div class="wb-card">
+            <div class="card-flex-head">
+              <div>
+                <h3>Vector Icon &amp; Character Graphic Catalog (2,450+ SVGs)</h3>
+                <p class="muted-text">Search embedded SVG icons and doodle mascots automatically available to the PPTX SlideBuilder.</p>
+              </div>
+              <input type="search" id="assetSearch" class="search-input" placeholder="Search icons (cpu, wifi, circuit, brain)..." oninput="loadAssetsCatalog()" />
+            </div>
+            <div class="asset-grid" id="assetGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>SCHEMATIK × PRESENTX STUDIO</strong>
+        <p class="muted-text">Prompt → Diagram PDF → 2-Layer PCB → Verified ECE Plots → Editable PPTX</p>
+      </div>
+      <div class="footer-links">
+        <a href="#templates">Templates</a>
+        <a href="#api-keys">Dual BYOK APIs</a>
+        <a href="#workbench">PCB Workbench</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

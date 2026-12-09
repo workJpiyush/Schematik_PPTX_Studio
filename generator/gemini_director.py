@@ -208,6 +208,25 @@ def _build_content_prompt(
             parts.append(f"- Table Headers: {json.dumps(datasheet_comp.get('headers', []))}")
             parts.append(f"- Comparison Rows: {json.dumps(datasheet_comp.get('comparison_rows', []))}")
 
+        pcb_design = ece_data.get("pcb_design")
+        if pcb_design:
+            parts.append("\n### 5. PCB Design Semantics & Board Layout")
+            parts.append(f"- Project Title: {pcb_design.get('project_title')}")
+            parts.append(f"- Summary: {pcb_design.get('summary')}")
+            parts.append(f"- DRC & Stackup Summary: {json.dumps(pcb_design.get('drc_summary', {}))}")
+            arts = pcb_design.get("artifacts", {})
+            if arts.get("schematic_png"):
+                parts.append(f"- Schematic Block Diagram Image Path (USE IN add_content_with_image): {arts.get('schematic_png')}")
+            if arts.get("ai_diagram_png"):
+                parts.append(f"- AI Concept Diagram Image Path (USE IN add_content_with_image): {arts.get('ai_diagram_png')}")
+            if arts.get("pcb_layout_png"):
+                parts.append(f"- 2-Layer PCB Board Layout Image Path (USE IN add_content_with_image): {arts.get('pcb_layout_png')}")
+            sem = pcb_design.get("semantics", {})
+            if sem.get("components"):
+                parts.append(f"- BOM Components (top 12): {json.dumps(sem['components'][:12])}")
+            if sem.get("nets"):
+                parts.append(f"- Electrical Nets: {json.dumps(sem['nets'][:8])}")
+
         parts.append("")
 
     if youtube_data:

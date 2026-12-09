@@ -1,24 +1,24 @@
-# ⚡ Multimodal Agentic AI Framework for Electronic Circuit Recognition, Signal Analysis and Automated Technical Presentation Generation
+# ⚡ Schematik × PresentX Studio — AI Hardware, PCB Semantics & PPTX Generator
 
-A hybrid neuro-symbolic B.E. Final-Year ECE engineering framework that combines deterministic **OpenCV circuit schematic recognition**, **SciPy/NumPy analytical parameter verification & DSP waveform analysis**, and **PyMuPDF electronic datasheet comparison** with multi-provider LLM orchestration (**Google Gemini, OpenRouter, OpenAI, Groq**) to generate editable PowerPoint presentations (`python-pptx`).
-
-> **📚 Team Knowledge Base & Antigravity History:** See [`docs/PROJECT_KNOWLEDGE_BASE.md`](docs/PROJECT_KNOWLEDGE_BASE.md) and [`docs/ECE_TECHNICAL_DOCUMENTATION.md`](docs/ECE_TECHNICAL_DOCUMENTATION.md) (also Confluence-ready for import).
+A responsive (mobile + desktop) hardware-engineering and presentation studio combining a **Schematik.io-inspired blueprint workspace**, **Prompt → Diagram PDF → 2-Layer PCB Semantic Design** (`ece_engine/pcb_semantic_designer.py`), **OpenCV + Vision circuit recognition**, **SciPy Bode & FFT/Butterworth DSP**, **PyMuPDF datasheet comparison**, and **editable PowerPoint synthesis** (`python-pptx`) with **separate BYOK API slots** for Presentation LLMs and PCB Semantic Vision/Image VLMs.
 
 ---
 
 ## ✨ Key Capabilities
 
-### ⚡ Deterministic ECE Engineering Modules (`ece_engine/`)
-- **🔌 Circuit Diagram Recognition (`circuit_vision.py`):** OpenCV bilateral denoising, adaptive thresholding, Hough Line wire detection, morphological wire separation, geometric/projection classification (`Resistor`, `Capacitor`, `Inductor`, `Op-Amp`), and optional OCR (`pytesseract`) with annotated bounding-box export.
-- **📐 Engineering Verification & Bode Plots (`circuit_calculator.py`):** Deterministic calculation of cutoff frequency ($f_c$), resonant frequency ($f_0$), Quality Factor ($Q$), Bandwidth ($BW$), Damping Ratio ($\zeta$), and Voltage Gain ($A_v$), plus automated Magnitude/Phase Bode plots and LLM claim verification (`verify_circuit_claims`).
-- **📈 Signal & Waveform DSP (`signal_dsp.py`):** Ingests `.csv` / `.wav` waveforms, runs Hann-windowed FFT with sub-bin parabolic frequency interpolation, computes SNR (dB) & THD (%), applies zero-phase IIR Butterworth digital filters (`lowpass`, `highpass`, `bandpass`), and generates time/frequency plots.
-- **📑 Component Datasheet Comparison (`datasheet_analyzer.py`):** Extracts electrical ratings and tables from IC PDF datasheets (e.g., `LM741` vs `LM358`) and builds side-by-side comparison matrices.
+### 🧩 PCB Design Semantics (`ece_engine/pcb_semantic_designer.py`)
+- **📄 Requirement → Diagram Image & Diagram PDF First:** Converts hardware requirements (plus optional uploaded PDF/DOCX/image specs) into verified vector block schematics, optional AI Vision/Image diagrams (`gemini-3.1-flash-image`, `gemini-3-pro-image`, `gpt-image-1`, `claude-sonnet-4-6`), and a multi-sheet **`schematic_diagram.pdf`** with BOM, Netlist, and ERC checks.
+- **🟢 2-Layer FR-4 PCB Layout & KiCad Export:** Solves non-overlapping component footprints, IPC-2221 copper trace widths, 45°/Manhattan `F.Cu` & `B.Cu` routing, vias, and generates an interactive SVG layer viewer (`F.Cu`, `B.Cu`, `Pads/Vias`, `Silkscreen`), **`pcb_design_package.pdf`**, and **`board.kicad_pcb`**.
 
-### 🎨 Multimodal Presentation Synthesis (`generator/` & `parsers/`)
-- **🤖 Multi-Provider BYOK AI Support:** Google Gemini (`gemini-3.5-flash`), OpenRouter (`deepseek`, `claude`, `llama`), OpenAI (`gpt-4o`), and Groq/Ollama.
-- **🎬 Multimodal Ingestion:** YouTube transcripts, PDFs, DOCX, PPTX, plus verified ECE plots & tables.
-- **🖼️ 2,453 Vector SVG Assets:** 38 doodle character poses + 2,415 Lucide line icons indexed in `assets/catalog.json`.
-- **📋 Dual Rendering Modes:** Procedural `SlideCanvas` (13 visual layouts + native charts) or Template Infill cloning `.pptx` files in `templates/`.
+### 🔐 Separate Dual BYOK API Key Slots
+- **API 1 — Presentation & Text LLM:** Dedicated BYOK configuration for Google Gemini, OpenRouter, OpenAI, and Groq driving `UnifiedDirector`.
+- **API 2 — PCB Semantic & Diagram VLM / Image Model:** Independent BYOK configuration supporting Google Gemini Image/Vision, OpenAI GPT Image/Vision, Anthropic Claude Vision, and OpenRouter Multi-VLM (with full offline deterministic fallback).
+
+### ⚡ Deterministic ECE Engineering Modules (`ece_engine/`)
+- **🔌 Hybrid Circuit Recognition (`circuit_vision.py`):** OpenCV DIP + optional Multimodal Vision AI (`Resistor`, `Capacitor`, `Inductor`, `Op-Amp`, `Diode`, `Battery`, `Switch`).
+- **📐 Engineering Verification & Bode Plots (`circuit_calculator.py`):** Deterministic calculation of $f_c, f_0, Q, BW, \zeta, A_v$, DC LED Q-point load-line, and LLM claim verification (`verify_circuit_claims`).
+- **📈 Signal & Waveform DSP (`signal_dsp.py`):** Hann-windowed FFT, sub-bin peak interpolation, SNR/THD, and zero-phase Butterworth filtering.
+- **📑 Datasheet Comparison (`datasheet_analyzer.py`):** Side-by-side IC spec matrix extraction.
 
 ---
 
@@ -30,34 +30,27 @@ A hybrid neuro-symbolic B.E. Final-Year ECE engineering framework that combines 
 python3 -m pip install -r requirements.txt
 ```
 
-### 2. (Optional) Configure `.env` or Enter Key in UI
-
-Copy `.env.example` to `.env` or paste your Gemini / OpenRouter / OpenAI key directly into the frontend sidebar (BYOK).
-
-### 3. Run the ECE Benchmark & Generate Chapter 7 Figures
+### 2. Launch the Responsive Schematik × PresentX Web Studio (Mobile & Laptop)
 
 ```bash
-python3 evaluation/run_benchmark.py
+python3 server.py
 ```
 
-### 4. Launch the Web Application
-
-```bash
-python3 -m streamlit run app.py
-```
-
-Open **http://localhost:8501** in your browser.
+Open **http://localhost:8080** on desktop or mobile. *(Legacy Streamlit UI is also preserved via `python3 -m streamlit run app.py`.)*
 
 ---
 
 ## 📁 Project Structure
 
 ```text
-PPTX_gen/
-├── app.py                              # Streamlit web UI with ECE engineering tabs
-├── requirements.txt                    # Python dependencies
-├── packages.txt                        # System packages for Streamlit Cloud (libcairo2, tesseract-ocr)
-├── ece_engine/                         # Deterministic ECE modules (OpenCV, SciPy, NumPy, PyMuPDF)
+Schematik_PPTX_Studio/
+├── server.py                           # FastAPI backend API & static web server
+├── web/                                # Responsive Schematik-style frontend (mobile + desktop)
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
+├── app.py                              # Streamlit UI (retained for compatibility)
+├── requirements.txt                    # Python dependencies (FastAPI, Anthropic, Gemini, OpenAI, ECE)
 │   ├── circuit_vision.py
 │   ├── circuit_calculator.py
 │   ├── signal_dsp.py

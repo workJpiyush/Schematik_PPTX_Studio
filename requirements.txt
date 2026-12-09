@@ -8,11 +8,15 @@ python-docx
 # YouTube transcript extraction
 youtube-transcript-api
 
-# AI Providers (Google Gemini & OpenAI-compatible: OpenRouter, OpenAI, Groq)
+# AI Providers (Google Gemini, OpenAI/OpenRouter/Groq & Anthropic VLM)
 google-genai
 openai
+anthropic
 
-# Web UI & Data
+# Web UI, API Server & Data
+fastapi
+uvicorn
+python-multipart
 streamlit
 pandas
 python-dotenv
